@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YASHIMS AGENT — Mix & Master</title>
+<style>
+  :root{
+    --bg:#0b0e14; --panel:#141925; --panel2:#1b2230; --line:#2a3344;
+    --txt:#e7ecf3; --dim:#8b97ab; --accent:#4f8cff; --accent2:#8b5cf6;
+    --good:#34d399; --warn:#fbbf24; --bad:#f87171;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:radial-gradient(1200px 600px at 80% -10%,#1b2440 0%,var(--bg) 55%);
+    color:var(--txt); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  }
+  header{
+    display:flex; align-items:center; gap:14px; padding:16px 22px;
+    border-bottom:1px solid var(--line); position:sticky; top:0; z-index:20;
+    backdrop-filter:blur(10px); background:rgba(11,14,20,.72);
+  }
+  .logo{
+    width:38px;height:38px;border-radius:11px;flex:0 0 auto;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    display:grid;place-items:center;font-weight:800;font-size:18px;color:#fff;
+    box-shadow:0 6px 20px rgba(79,140,255,.35);
+  }
+  h1{font-size:17px;margin:0;letter-spacing:.3px}
+  h1 span{color:var(--dim);font-weight:400;font-size:13px;display:block;margin-top:1px}
+  .spacer{flex:1}
+  button{font-family:inherit;cursor:pointer;border:none;color:var(--txt);
+    background:var(--panel2);padding:9px 14px;border-radius:9px;font-size:13px;font-weight:600;
+    transition:.15s;border:1px solid var(--line)}
+  button:hover{filter:brightness(1.15)}
+  button:active{transform:translateY(1px)}
+  button.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#fff}
+  button.ghost{background:transparent}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  .wrap{max-width:1180px;margin:0 auto;padding:22px}
+  .drop{
+    border:2px dashed var(--line);border-radius:16px;padding:34px;text-align:center;
+    background:var(--panel);transition:.2s;cursor:pointer;margin-bottom:20px
+  }
+  .drop.hot{border-color:var(--accent);background:var(--panel2)}
+  .drop h2{margin:0 0 6px;font-size:16px}
+  .drop p{margin:0;color:var(--dim);font-size:13px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  .card h3{margin:0 0 14px;font-size:14px;display:flex;align-items:center;gap:8px}
+  .card h3 .dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+  .row{display:flex;align-items:center;gap:12px;margin:11px 0}
+  .row label{flex:0 0 120px;font-size:12px;color:var(--dim)}
+  .row input[type=range]{flex:1;accent-color:var(--accent)}
+  .val{flex:0 0 58px;text-align:right;font-variant-numeric:tabular-nums;font-size:12px;color:var(--txt)}
+  .transport{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 18px}
+  .time{font-variant-numeric:tabular-nums;font-size:13px;color:var(--dim)}
+  #scope{width:100%;height:120px;background:#0a0d13;border-radius:10px;border:1px solid var(--line);display:block}
+  #spectrum{width:100%;height:120px;background:#0a0d13;border-radius:10px;border:1px solid var(--line);display:block;margin-top:12px}
+  .meters{display:flex;gap:14px;margin-top:12px}
+  .meter{flex:1}
+  .meter .bar{height:10px;background:#0a0d13;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+  .meter .fill{height:100%;width:0%;background:linear-gradient(90deg,var(--good),var(--warn) 80%,var(--bad));transition:width .05s linear}
+  .meter small{color:var(--dim);font-size:11px}
+  .chain{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+  .stage{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:12px}
+  .stage .num{width:22px;height:22px;border-radius:6px;background:var(--panel);display:grid;place-items:center;font-size:11px;color:var(--dim)}
+  .stage .nm{flex:1}
+  .stage .st{color:var(--good);font-size:11px}
+  .presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .presets button{font-size:12px;padding:7px 11px}
+  footer{color:var(--dim);font-size:12px;text-align:center;padding:26px}
+  .hidden{display:none!important}
+  .badge{font-size:11px;padding:2px 7px;border-radius:6px;background:var(--panel2);color:var(--dim);border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Y</div>
+  <h1>YASHIMS AGENT<span>mix &amp; master studio</span></h1>
+  <div class="spacer"></div>
+  <span class="badge" id="engineBadge">Web Audio Engine</span>
+  <button class="ghost" id="resetBtn" title="Reset all controls">Reset</button>
+  <button class="primary" id="exportBtn" disabled>Export WAV</button>
+</header>
+
+<div class="wrap">
+  <div class="drop" id="drop">
+    <h2>Drop your song here, or click to browse</h2>
+    <p>MP3 · WAV · FLAC · M4A · OGG — everything stays on your device</p>
+    <input type="file" id="file" accept="audio/*" class="hidden">
+  </div>
+
+  <div id="studio" class="hidden">
+    <div class="transport">
+      <button class="primary" id="playBtn" disabled>▶ Play</button>
+      <button id="stopBtn" disabled>■ Stop</button>
+      <div class="time"><span id="cur">0:00</span> / <span id="dur">0:00</span></div>
+      <div class="spacer"></div>
+      <span class="badge" id="nameBadge">no track</span>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h3><span class="dot"></span>Mixing Console</h3>
+        <div class="row"><label>Track Gain</label><input type="range" id="gain" min="0" max="200" value="100"><span class="val" id="gainV">0.0 dB</span></div>
+        <div class="row"><label>Pan</label><input type="range" id="pan" min="-100" max="100" value="0"><span class="val" id="panV">C</span></div>
+        <div class="row"><label>Low EQ</label><input type="range" id="low" min="-24" max="24" value="0"><span class="val" id="lowV">0.0 dB</span></div>
+        <div class="row"><label>Mid EQ</label><input type="range" id="mid" min="-24" max="24" value="0"><span class="val" id="midV">0.0 dB</span></div>
+        <div class="row"><label>High EQ</label><input type="range" id="high" min="-24" max="24" value="0"><span class="val" id="highV">0.0 dB</span></div>
+        <div class="row"><label>Compressor</label><input type="range" id="comp" min="0" max="100" value="0"><span class="val" id="compV">Off</span></div>
+        <div class="row"><label>Reverb</label><input type="range" id="reverb" min="0" max="100" value="0"><span class="val" id="reverbV">0%</span></div>
+      </div>
+
+      <div class="card">
+        <h3><span class="dot" style="background:var(--accent2)"></span>Mastering Chain</h3>
+        <div class="row"><label>Master EQ</label><input type="range" id="mhigh" min="-12" max="12" value="0"><span class="val" id="mhighV">0.0 dB</span></div>
+        <div class="row"><label>Stereo Width</label><input type="range" id="width" min="0" max="200" value="100"><span class="val" id="widthV">100%</span></div>
+        <div class="row"><label>Brickwall</label><input type="range" id="limit" min="0" max="100" value="100"><span class="val" id="limitV">-0.1 dB</span></div>
+        <div class="row"><label>Output Gain</label><input type="range" id="out" min="0" max="200" value="100"><span class="val" id="outV">0.0 dB</span></div>
+        <div class="presets">
+          <button data-preset="warm">Warm</button>
+          <button data-preset="bright">Bright</button>
+          <button data-preset="loud">Loud</button>
+          <button data-preset="vocal">Vocal</button>
+          <button data-preset="flat">Flat</button>
+        </div>
+        <div class="chain">
+          <div class="stage"><span class="num">1</span><span class="nm">Input Trim</span><span class="st">active</span></div>
+          <div class="stage"><span class="num">2</span><span class="nm">3-Band EQ</span><span class="st">active</span></div>
+          <div class="stage"><span class="num">3</span><span class="nm">Compressor</span><span class="st" id="compStage">bypass</span></div>
+          <div class="stage"><span class="num">4</span><span class="nm">Width + Master EQ</span><span class="st">active</span></div>
+          <div class="stage"><span class="num">5</span><span class="nm">Brickwall Limiter</span><span class="st">active</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px">
+      <h3><span class="dot" style="background:var(--good)"></span>Analysis</h3>
+      <canvas id="scope"></canvas>
+      <canvas id="spectrum"></canvas>
+      <div class="meters">
+        <div class="meter"><small>Left</small><div class="bar"><div class="fill" id="mL"></div></div></div>
+        <div class="meter"><small>Right</small><div class="bar"><div class="fill" id="mR"></div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>YASHIMS AGENT · private, in-browser mixing &amp; mastering · nothing is uploaded anywhere</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+let ctx, buffer, source, isPlaying=false, startedAt=0, offset=0;
+let analyser, comp, masterGain, limiter, eqLow, eqMid, eqHigh, masterHigh, panNode, dryGain, wetGain, convolver, outGain;
+let rafMeter, widthNodes=null;
+
+function fmtTime(s){s=Math.max(0,s|0);return (s/60|0)+":"+String(s%60).padStart(2,'0');}
+function dbToGain(db){return Math.pow(10,db/20);}
+
+function makeImpulse(o,seconds,decay){
+  const rate=o.sampleRate,len=Math.floor(rate*seconds),imp=o.createBuffer(2,len,rate);
+  for(let c=0;c<2;c++){const d=imp.getChannelData(c);
+    for(let i=0;i<len;i++){d[i]=(Math.random()*2-1)*Math.pow(1-i/len,decay);}}
+  return imp;
+}
+
+function buildGraph(){
+  source = ctx.createBufferSource(); source.buffer = buffer;
+  panNode = ctx.createStereoPanner();
+  eqLow = ctx.createBiquadFilter(); eqLow.type='lowshelf'; eqLow.frequency.value=250;
+  eqMid = ctx.createBiquadFilter(); eqMid.type='peaking'; eqMid.frequency.value=1200; eqMid.Q.value=1;
+  eqHigh= ctx.createBiquadFilter(); eqHigh.type='highshelf'; eqHigh.frequency.value=4000;
+  comp = ctx.createDynamicsCompressor();
+  masterHigh = ctx.createBiquadFilter(); masterHigh.type='highshelf'; masterHigh.frequency.value=8000;
+  dryGain = ctx.createGain(); wetGain = ctx.createGain();
+  convolver = ctx.createConvolver(); convolver.buffer = makeImpulse(ctx,2.6,2.2);
+  masterGain = ctx.createGain();
+  limiter = ctx.createDynamicsCompressor();
+  limiter.threshold.value=-0.1; limiter.knee.value=0; limiter.ratio.value=20;
+  limiter.attack.value=0.003; limiter.release.value=0.08;
+  outGain = ctx.createGain();
+  analyser = ctx.createAnalyser(); analyser.fftSize=2048;
+
+  source.connect(panNode);
+  panNode.connect(eqLow); eqLow.connect(eqMid); eqMid.connect(eqHigh); eqHigh.connect(comp);
+  comp.connect(dryGain); comp.connect(convolver); convolver.connect(wetGain);
+  dryGain.connect(masterHigh); wetGain.connect(masterHigh);
+  masterHigh.connect(masterGain);
+  masterGain.connect(limiter); limiter.connect(outGain);
+  outGain.connect(analyser); analyser.connect(ctx.destination);
+  applyAll();
+}
+
+// Mid/side stereo width inserted between masterGain and limiter
+function rebuildWidthGraph(){
+  try{masterGain.disconnect();}catch(e){}
+  if(widthNodes){widthNodes.forEach(n=>{try{n.disconnect();}catch(e){}});}
+  const w=(+$('width').value)/100;
+  const splitter=ctx.createChannelSplitter(2);
+  const merger=ctx.createChannelMerger(2);
+  const mid=ctx.createGain(), side=ctx.createGain(), sideInv=ctx.createGain();
+  mid.gain.value=0.5; side.gain.value=0.5*w; sideInv.gain.value=-1;
+  masterGain.connect(splitter);
+  // mid = (L+R)/2
+  const sumL=ctx.createGain(), sumR=ctx.createGain();
+  sumL.gain.value=1; sumR.gain.value=1;
+  splitter.connect(sumL,0); splitter.connect(sumR,1);
+  sumL.connect(mid); sumR.connect(mid);
+  // side = (L-R)/2
+  const dL=ctx.createGain(), dR=ctx.createGain(), invR=ctx.createGain();
+  invR.gain.value=-1;
+  splitter.connect(dL,0); splitter.connect(invR,1); invR.connect(dR);
+  dL.connect(side); dR.connect(side);
+  // L = mid + side ; R = mid - side
+  mid.connect(merger,0,0); side.connect(merger,0,0);
+  mid.connect(merger,0,1); side.connect(sideInv); sideInv.connect(merger,0,1);
+  merger.connect(limiter);
+  widthNodes=[splitter,merger,mid,side,sideInv,sumL,sumR,dL,dR,invR];
+}
+
+function applyAll(){
+  if(!ctx) return;
+  const g=id=>+$(id).value;
+  eqLow.gain.value=g('low');
+  eqMid.gain.value=g('mid');
+  eqHigh.gain.value=g('high');
+  masterHigh.gain.value=g('mhigh');
+  panNode.pan.value=g('pan')/100;
+  const trackGain=dbToGain(g('gain')-100+100-100+ (g('gain')-100)); // = db of gain ratio
+  const tg=dbToGain(g('gain')-100);
+  const rv=g('reverb')/100;
+  dryGain.gain.value=tg*(1-rv*0.5);
+  wetGain.gain.value=tg*rv*0.8;
+  const cv=g('comp');
+  if(cv>0){comp.threshold.value=-6-(cv/100*30);comp.ratio.value=1+(cv/100*7);comp.knee.value=20;comp.attack.value=0.01;comp.release.value=0.2;}
+  else{comp.threshold.value=0;comp.ratio.value=1;}
+  const lim=g('limit');
+  limiter.threshold.value=-0.1-(lim/100*6); // more = lower ceiling
+  outGain.gain.value=dbToGain(g('out')-100);
+  $('compStage').textContent = cv>0?'active':'bypass';
+  if(widthNodes) rebuildWidthGraph();
+}
+
+function updateLabels(){
+  const g=id=>+$(id).value;
+  $('gainV').textContent=(g('gain')-100)/10+' dB';
+  $('panV').textContent=g('pan')===0?'C':(g('pan')<0?(-g('pan'))+' L':g('pan')+' R');
+  ['low','mid','high','mhigh'].forEach(k=>$(k+'V').textContent=g(k).toFixed(1)+' dB');
+  $('compV').textContent=g('comp')===0?'Off':g('comp')+'%';
+  $('reverbV').textContent=g('reverb')+'%';
+  $('widthV').textContent=g('width')+'%';
+  $('outV').textContent=(g('out')-100)/10+' dB';
+  $('limitV').textContent=(-0.1-(g('limit')/100*6)).toFixed(1)+' dB';
+}
+
+function loadFile(file){
+  const fr=new FileReader();
+  fr.onload=()=>{
+    ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
+    ctx.decodeAudioData(fr.result.slice(0),buf=>{
+      buffer=buf; $('dur').textContent=fmtTime(buffer.duration);
+      $('nameBadge').textContent=file.name;
+      $('studio').classList.remove('hidden');
+      $('playBtn').disabled=false;$('stopBtn').disabled=false;$('exportBtn').disabled=false;
+      buildGraph(); rebuildWidthGraph(); draw();
+    },()=>alert('Could not decode this file. Try a WAV or MP3.'));
+  };
+  fr.readAsArrayBuffer(file);
+}
+
+function play(){
+  if(!buffer||isPlaying)return;
+  ctx.resume();
+  buildGraph(); rebuildWidthGraph();
+  if(offset>=buffer.duration)offset=0;
+  source.start(0,offset);
+  startedAt=ctx.currentTime-offset; isPlaying=true;
+  $('playBtn').textContent='❚❚ Pause';
+  tick();
+}
+function pause(){
+  if(!isPlaying)return;
+  offset=ctx.currentTime-startedAt;
+  try{source.stop();}catch(e){}
+  isPlaying=false; $('playBtn').textContent='▶ Play';
+}
+function stop(){
+  try{source&&source.stop();}catch(e){}
+  isPlaying=false;offset=0;$('cur').textContent='0:00';$('playBtn').textContent='▶ Play';
+}
+function tick(){
+  if(!isPlaying)return;
+  $('cur').textContent=fmtTime(ctx.currentTime-startedAt);
+  rafMeter=requestAnimationFrame(tick);
+}
+
+function draw(){
+  const scope=$('scope'), spec=$('spectrum');
+  const sctx=scope.getContext('2d'), fctx=spec.getContext('2d');
+  const w=scope.width=scope.clientWidth, h=scope.height;
+  spec.width=spec.clientWidth; const sh=spec.height;
+  function loop(){
+    requestAnimationFrame(loop);
+    if(!analyser)return;
+    const timeData=new Uint8Array(analyser.fftSize);
+    const freqData=new Uint8Array(analyser.frequencyBinCount);
+    analyser.getByteTimeDomainData(timeData);
+    analyser.getByteFrequencyData(freqData);
+    sctx.fillStyle='#0a0d13';sctx.fillRect(0,0,w,h);
+    sctx.strokeStyle='#4f8cff';sctx.lineWidth=2;sctx.beginPath();
+    for(let i=0;i<timeData.length;i++){const x=i/timeData.length*w;const y=(timeData[i]/128)*h/2;i?sctx.lineTo(x,y):sctx.moveTo(x,y);}
+    sctx.stroke();
+    fctx.fillStyle='#0a0d13';fctx.fillRect(0,0,spec.width,sh);
+    const bars=64, bw=spec.width/bars;
+    for(let i=0;i<bars;i++){const v=freqData[i*4]/255;const bh=v*sh;
+      const grd=fctx.createLinearGradient(0,sh,0,sh-bh);
+      grd.addColorStop(0,'#8b5cf6');grd.addColorStop(1,'#4f8cff');
+      fctx.fillStyle=grd;fctx.fillRect(i*bw,sh-bh,bw-1,bh);}
+    let peak=0;for(let i=0;i<timeData.length;i++){peak=Math.max(peak,Math.abs(timeData[i]-128)/128);}
+    const pct=(peak*100).toFixed(1)+'%';
+    $('mL').style.width=pct;$('mR').style.width=pct;
+  }
+  loop();
+}
+
+async function exportWav(){
+  if(!buffer)return;
+  $('exportBtn').disabled=true;$('exportBtn').textContent='Rendering…';
+  const g=id=>+$(id).value;
+  const off=new OfflineAudioContext(2,buffer.length,buffer.sampleRate);
+  const s=off.createBufferSource();s.buffer=buffer;
+  const pan=off.createStereoPanner();pan.pan.value=g('pan')/100;
+  const lo=off.createBiquadFilter();lo.type='lowshelf';lo.frequency.value=250;lo.gain.value=g('low');
+  const md=off.createBiquadFilter();md.type='peaking';md.frequency.value=1200;md.Q.value=1;md.gain.value=g('mid');
+  const hi=off.createBiquadFilter();hi.type='highshelf';hi.frequency.value=4000;hi.gain.value=g('high');
+  const cp=off.createDynamicsCompressor();const cv=g('comp');
+  if(cv>0){cp.threshold.value=-6-(cv/100*30);cp.ratio.value=1+(cv/100*7);cp.knee.value=20;cp.attack.value=0.01;cp.release.value=0.2;}
+  else{cp.threshold.value=0;cp.ratio.value=1;}
+  const rv=g('reverb')/100, tg=dbToGain(g('gain')-100);
+  const dry=off.createGain(),wet=off.createGain(),conv=off.createConvolver();
+  conv.buffer=makeImpulse(off,2.6,2.2);
+  dry.gain.value=tg*(1-rv*0.5);wet.gain.value=tg*rv*0.8;
+  const mh=off.createBiquadFilter();mh.type='highshelf';mh.frequency.value=8000;mh.gain.value=g('mhigh');
+  const mg=off.createGain();mg.gain.value=1;
+  // width offline (mid/side)
+  const splitter=off.createChannelSplitter(2),merger=off.createChannelMerger(2);
+  const mid=off.createGain(),side=off.createGain(),sideInv=off.createGain();
+  const w=g('width')/100;mid.gain.value=0.5;side.gain.value=0.5*w;sideInv.gain.value=-1;
+  const sumL=off.createGain(),sumR=off.createGain(),dL=off.createGain(),invR=off.createGain();
+  invR.gain.value=-1;
+  const lim=off.createDynamicsCompressor();lim.threshold.value=-0.1-(g('limit')/100*6);lim.knee.value=0;lim.ratio.value=20;lim.attack.value=0.003;lim.release.value=0.08;
+  const og=off.createGain();og.gain.value=dbToGain(g('out')-100);
+  s.connect(pan);pan.connect(lo);lo.connect(md);md.connect(hi);hi.connect(cp);
+  cp.connect(dry);cp.connect(conv);conv.connect(wet);dry.connect(mh);wet.connect(mh);
+  mh.connect(mg);mg.connect(splitter);
+  splitter.connect(sumL,0);splitter.connect(sumR,1);sumL.connect(mid);sumR.connect(mid);
+  splitter.connect(dL,0);splitter.connect(invR,1);invR.connect(dL);dL.connect(side);
+  mid.connect(merger,0,0);side.connect(merger,0,0);
+  mid.connect(merger,0,1);side.connect(sideInv);sideInv.connect(merger,0,1);
+  merger.connect(lim);lim.connect(og);og.connect(off.destination);
+  s.start();
+  const rendered=await off.startRendering();
+  const blob=new Blob([encodeWav(rendered)],{type:'audio/wav'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;
+  a.download=(($('nameBadge').textContent.replace(/\.[^.]+$/,''))||'yashims')+'_mastered.wav';
+  a.click();URL.revokeObjectURL(url);
+  $('exportBtn').disabled=false;$('exportBtn').textContent='Export WAV';
+}
+function encodeWav(audioBuffer){
+  const nCh=audioBuffer.numberOfChannels,len=audioBuffer.length,rate=audioBuffer.sampleRate;
+  const blockAlign=nCh*2;
+  const buffer=new ArrayBuffer(44+len*blockAlign);const view=new DataView(buffer);
+  const wr=(o,s)=>{for(let i=0;i<s.length;i++)view.setUint8(o+i,s.charCodeAt(i));};
+  wr(0,'RIFF');view.setUint32(4,36+len*blockAlign,true);wr(8,'WAVE');wr(12,'fmt ');
+  view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,nCh,true);
+  view.setUint32(24,rate,true);view.setUint32(28,rate*blockAlign,true);
+  view.setUint16(32,blockAlign,true);view.setUint16(34,16,true);wr(36,'data');
+  view.setUint32(40,len*blockAlign,true);
+  const chans=[];for(let c=0;c<nCh;c++)chans.push(audioBuffer.getChannelData(c));
+  let o=44;
+  for(let i=0;i<len;i++)for(let c=0;c<nCh;c++){let x=Math.max(-1,Math.min(1,chans[c][i]));view.setInt16(o,x<0?x*0x8000:x*0x7FFF,true);o+=2;}
+  return buffer;
+}
+
+const presets={
+  flat:{gain:100,pan:0,low:0,mid:0,high:0,comp:0,reverb:0,mhigh:0,width:100,limit:100,out:100},
+  warm:{gain:100,pan:0,low:4,mid:-1,high:-3,comp:25,reverb:8,mhigh:-2,width:110,limit:100,out:103},
+  bright:{gain:100,pan:0,low:-2,mid:1,high:4,comp:20,reverb:6,mhigh:3,width:120,limit:100,out:102},
+  loud:{gain:105,pan:0,low:2,mid:0,high:2,comp:55,reverb:0,mhigh:1,width:105,limit:100,out:115},
+  vocal:{gain:100,pan:0,low:-4,mid:3,high:2,comp:35,reverb:10,mhigh:2,width:100,limit:100,out:104}
+};
+function applyPreset(name){const p=presets[name];for(const k in p)$(k).value=p[k];updateLabels();applyAll();if(ctx)rebuildWidthGraph();}
+
+const drop=$('drop'),fileInput=$('file');
+drop.onclick=()=>fileInput.click();
+fileInput.onchange=e=>{if(e.target.files[0])loadFile(e.target.files[0]);};
+['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('hot');}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('hot');}));
+drop.addEventListener('drop',e=>{if(e.dataTransfer.files[0])loadFile(e.dataTransfer.files[0]);});
+$('playBtn').onclick=()=>isPlaying?pause():play();
+$('stopBtn').onclick=stop;
+$('exportBtn').onclick=exportWav;
+$('resetBtn').onclick=()=>applyPreset('flat');
+document.querySelectorAll('input[type=range]').forEach(r=>r.addEventListener('input',()=>{updateLabels();applyAll();}));
+document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>applyPreset(b.dataset.preset));
+updateLabels();
+</script>
+</body>
+</html>
